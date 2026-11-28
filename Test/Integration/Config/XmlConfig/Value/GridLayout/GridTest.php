@@ -3,47 +3,74 @@ declare(strict_types=1);
 
 namespace LokiCheckout\Be\Test\Integration\Config\XmlConfig\Value\GridLayout;
 
-use Magento\Framework\App\ObjectManager;
-use Magento\Framework\ObjectManagerInterface;
-use Magento\TestFramework\Fixture\Cache;
-use PHPUnit\Framework\TestCase;
-use RuntimeException;
+use LokiCheckout\Be\Test\Integration\ObjectManagerTrait;
 use LokiCheckout\Core\Config\XmlConfig;
+use LokiCheckout\Core\Config\XmlConfig\Value\GridLayout\Grid;
+use Magento\TestFramework\Fixture\Cache;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
 
 class GridTest extends TestCase
 {
-    /**
-     * @return void
-     * @dataProvider getTestGridBlockArguments
-     */
+    use ObjectManagerTrait;
+
     #[Cache('config', false)]
-    public function testGridBlock(string $gridName, string $blockAlias, int $colSpan, int $mdColspan)
+    #[DataProvider('getBlockColSpans')]
+    public function testBlockColSpans(string $blockAlias, int $colSpan, int $mdColSpan): void
     {
-        $xmlConfig = $this->getObjectManager()->get(XmlConfig::class);
-        $gridLayout = $xmlConfig->getGridLayout('default_grid');
-
-        $gridNames = $gridLayout->getGridNames();
-        $this->assertContains($gridName, $gridNames, var_export($gridNames, true));
-
-        $grid = $gridLayout->getGridByName($gridName);
-        $block = $grid->getBlock($blockAlias);
-        $this->assertEquals($colSpan, $block->getColSpan());
-        $this->assertEquals($mdColspan, $block->getMdColSpan());
+        $block = $this->getGrid('belgium')->getBlock($blockAlias);
+        $this->assertSame($colSpan, $block->getColSpan());
+        $this->assertSame($mdColSpan, $block->getMdColSpan());
     }
 
-    public function getTestGridBlockArguments(): array
+    /**
+     * @return array<int, array{string, int, int}>
+     */
+    public static function getBlockColSpans(): array
     {
         return [
-            ['belgium', 'city', 12, 9],
+            ['postcode', 12, 3],
+            ['city', 12, 9],
+            ['street0', 12, 6],
+            ['street1', 12, 3],
+            ['street2', 12, 3],
+            ['street3', 12, 6],
+            ['region', 12, 6],
+            ['country_id', 12, 12],
         ];
     }
 
-    /**
-     * @return ObjectManagerInterface
-     * @SuppressWarnings(PHPMD.StaticAccess)
-     */
-    private function getObjectManager(): ObjectManagerInterface
+    #[Cache('config', false)]
+    #[DataProvider('getInheritedBlockAliases')]
+    public function testSortOrderIsInheritedFromDefaultGrid(string $blockAlias): void
     {
-        return ObjectManager::getInstance();
+        $belgianBlock = $this->getGrid('belgium')->getBlock($blockAlias);
+        $defaultBlock = $this->getGrid('default')->getBlock($blockAlias);
+
+        $this->assertSame($defaultBlock->getSortOrder(), $belgianBlock->getSortOrder());
+    }
+
+    /**
+     * @return array<int, array{string}>
+     */
+    public static function getInheritedBlockAliases(): array
+    {
+        return [
+            ['postcode'],
+            ['city'],
+            ['street0'],
+            ['street1'],
+            ['street2'],
+            ['country_id'],
+            ['telephone'],
+        ];
+    }
+
+    private function getGrid(string $gridName): Grid
+    {
+        $gridLayout = $this->get(XmlConfig::class)->getGridLayout('default_grid');
+        $this->assertContains($gridName, $gridLayout->getGridNames());
+
+        return $gridLayout->getGridByName($gridName);
     }
 }
