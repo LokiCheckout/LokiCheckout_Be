@@ -41,8 +41,8 @@
     "config": [],
     "tests": {
         "unit": 0,
-        "integration": 2,
-        "functional": 0
+        "integration": 10,
+        "functional": 2
     },
     "module_name": "LokiCheckout_Be",
     "composer_name": "loki-checkout/magento2-be",
